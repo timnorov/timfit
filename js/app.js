@@ -72,6 +72,9 @@ TF.app = {
       if (!document.hidden) this._checkClipboardHealth();
     });
 
+    // Data migrations
+    this._runMigrationsV5();
+
     // Auto-rest-day detection: check for missed days since last app open
     this._checkMissedDays();
 
@@ -534,6 +537,116 @@ TF.app = {
   },
 
   // --- Auto-rest-day detection ---
+  _runMigrationsV5() {
+    if (localStorage.getItem('tf_migration_v5')) return;
+
+    const ID_RENAMES = {
+      'skull_crusher': 'db_skull_crusher',
+      'weighted_pullup_b': 'weighted_pullup_wide',
+      'pec_fly_rear_delt_machine': 'rear_delt_machine_pull_b'
+    };
+
+    const REMOVED_IDS = [
+      'barbell_hip_thrust', 'leg_press', 'pallof_press',
+      'arnold_press', 'rear_delt_machine_push_b',
+      'db_reverse_lunge', 'db_hip_thrust', 'lying_hip_extension',
+      'leg_extension', 'dead_bug',
+      'skull_crusher', 'weighted_pullup_b', 'pec_fly_rear_delt_machine'
+    ];
+
+    // Rename IDs in all session logs
+    const sessions = TF.data.getWorkoutSessions();
+    let sessionsChanged = false;
+    sessions.forEach(session => {
+      if (!session.exerciseLogs) return;
+      session.exerciseLogs.forEach(log => {
+        if (ID_RENAMES[log.exerciseId]) {
+          log.exerciseId = ID_RENAMES[log.exerciseId];
+          sessionsChanged = true;
+        }
+      });
+    });
+    if (sessionsChanged) {
+      try { localStorage.setItem('tf_sessions', JSON.stringify(sessions)); } catch(e) {}
+    }
+
+    // Rename IDs in PR records
+    const prs = TF.data.getPRs();
+    let prsChanged = false;
+    const PR_NAMES = {
+      'db_skull_crusher': 'DB Skull Crusher (Lying)',
+      'weighted_pullup_wide': 'Weighted Pull-Up (Wide Grip)',
+      'rear_delt_machine_pull_b': 'Rear Delt Machine'
+    };
+    prs.forEach(pr => {
+      if (ID_RENAMES[pr.exerciseId]) {
+        const newId = ID_RENAMES[pr.exerciseId];
+        pr.exerciseId = newId;
+        if (PR_NAMES[newId]) pr.exerciseName = PR_NAMES[newId];
+        prsChanged = true;
+      }
+    });
+    // Remove PRs for deleted exercises
+    const prsFiltered = prs.filter(pr => !REMOVED_IDS.includes(pr.exerciseId) || ID_RENAMES[pr.exerciseId]);
+    if (prsChanged || prsFiltered.length !== prs.length) {
+      try { localStorage.setItem('tf_prs', JSON.stringify(prsFiltered)); } catch(e) {}
+    }
+
+    // Clean up coaching notes for removed exercises
+    const notes = TF.data.getCoachingNotes();
+    REMOVED_IDS.forEach(id => { delete notes[id]; });
+    try { localStorage.setItem('tf_coaching_notes', JSON.stringify(notes)); } catch(e) {}
+
+    // Set coaching notes for all current exercises
+    const COACHING_NOTES = {
+      // Push A
+      'incline_barbell_press': 'Retract scapulae BEFORE unracking. Bar touches upper chest, not clavicle. Slight arc path. Hit this FIRST.',
+      'flat_bench_press': 'Leg drive into floor. Think "bend the bar outward". Lower chest only. 1-sec pause on chest each rep.',
+      'hdw_iso_lateral_incline_press': 'Per-side weight. Full stretch at bottom is the stimulus — the deepest point. No lockout at top.',
+      'cable_lateral_raise': 'Lead with elbow (pinky slightly higher). Zero body sway. Cable crosses in front. Stop just above shoulder.',
+      'tricep_bar_pushdown': 'Elbows glued to sides — only forearms move. Hard 1-sec lockout squeeze at bottom.',
+      'overhead_tricep_extension': 'Face AWAY from stack. Hands deep behind head for long-head stretch. Elbows point forward overhead.',
+      'rear_delt_machine_push_a': '12 reps. Light weight, full ROM. Pause 1s at rear peak. No trap involvement.',
+      // Pull A
+      'weighted_pullup': 'Dead hang at bottom. Drive elbows DOWN to hips, not back. Chin clears bar. Add weight belt after 3×8 bodyweight.',
+      'barbell_bent_over_row': '45° torso angle — not horizontal. Bar to lower sternum. Elbows slightly flared. Full arm extension each rep.',
+      'seated_cable_row_neutral': 'Pull to NAVEL not chest. Elbows 45° tucked. Slight forward lean to reload stretch before each rep.',
+      'rear_delt_machine_pull_a': '12 reps. Pause 1s at rear. No shrugging. Same cues as Push A rear delt.',
+      'ez_bar_curl': 'Full arm extension at bottom — no half reps. Elbows at sides. 2-3 sec descent. Zero body swing.',
+      'hammer_curl': 'Neutral grip throughout — NO supination ever. Elbows pinned. Alternate arms each rep.',
+      // Legs A
+      'barbell_back_squat': 'APT warmup first. Low-bar on rear delts. Break hips and knees simultaneously. Knees track over toes.',
+      'seated_leg_curl': 'Full extension at start — that stretched position is the growth stimulus. 3-sec eccentric back up.',
+      'standing_calf_raise': 'Full heel drop to stretch. 1-2s hold at top. Never bounce. Slow controlled tempo mandatory.',
+      // Push B
+      'incline_db_press': 'Let DBs drop wide and deep at bottom — stretch under load is the hypertrophic stimulus. Arc path up.',
+      'cable_chest_fly': 'Maximum stretch at start. Arc forward, hands meet or cross at chest. Never let stack touch between reps.',
+      'hdw_iso_lateral_horizontal_press': 'Mid-chest handle height. Each arm independently. Full stretch at bottom. No lockout at top. Per-side weight.',
+      'cable_lateral_raise_leaning': 'Lean away from stack to pre-stretch medial delt. Lead with elbow. Stop just above shoulder. Per side.',
+      'weighted_dips_chest': 'Lean torso 20° forward for chest focus. Lower until upper arm parallel. Add dip belt when ready.',
+      'db_skull_crusher': 'Both hands grip ONE end of a single dumbbell (diamond grip). Elbows vertical — do not flare. Full lockout each rep.',
+      // Pull B
+      'weighted_pullup_wide': 'Wide overhand grip (~1.5× shoulder width). Outer lats = V-taper. Drive elbows DOWN and IN. 6-8 reps.',
+      'chest_supported_db_row': 'Chest stays glued to pad. Elbows 60-70° OUT from torso — not tucked. This is upper back, not lats.',
+      'seated_cable_row_wide': 'Elbows flare 70-80° out. Pull to lower sternum. Targets upper traps and rhomboids — different from Pull A row.',
+      'rear_delt_machine_pull_b': '12 reps fixed. Pause 1s at peak contraction. Isolation work — keep weight light, squeeze hard.',
+      'incline_db_curl': 'Arms hang BEHIND body plane at start — pre-stretches long head. Do not let shoulders roll forward.',
+      'cable_curl_single_arm': 'Arm FULLY extended at start — constant cable tension at bottom. Elbow pinned at side. 15-20 reps per side.',
+      // Legs B
+      'hack_squat': '6-8 reps heavy. Feet low and narrow on platform for VMO. As deep as possible. No knee lockout at top.',
+      'romanian_deadlift': 'Soft knee bend locked in — do NOT squat. Hinge hips back. Bar scrapes legs the whole way down. Neutral spine.',
+      'seated_calf_raise': 'Soleus ONLY — must be seated. 12-15 reps. 2-sec pause at full stretch AND at top contraction.'
+    };
+
+    const updatedNotes = TF.data.getCoachingNotes();
+    Object.entries(COACHING_NOTES).forEach(([id, text]) => {
+      if (!updatedNotes[id]) updatedNotes[id] = text;
+    });
+    try { localStorage.setItem('tf_coaching_notes', JSON.stringify(updatedNotes)); } catch(e) {}
+
+    localStorage.setItem('tf_migration_v5', '1');
+  },
+
   _checkMissedDays() {
     const lastCheck = TF.data.getScheduleLastCheck();
     const today = TF.utils.todayStr();

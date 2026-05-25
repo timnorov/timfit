@@ -313,7 +313,7 @@ TF.data = {
     if (note === '' || note == null) {
       delete notes[exerciseId];
     } else {
-      notes[exerciseId] = String(note).slice(0, 500);
+      notes[exerciseId] = String(note).slice(0, 1500);
     }
     this._set(this.KEYS.COACHING_NOTES, notes);
   },

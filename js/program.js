@@ -600,3 +600,77 @@ TF.program = {
     ];
   }
 };
+
+TF.program.trainingTypes = ['Upper A', 'Lower A', 'Upper B', 'Lower B'];
+
+{
+  const exercise = (id, name, muscle, sets, min, max, rest, warmup, art, cues) => ({
+    id: 'new_gym_' + id, name, muscleKeys: ['muscle.' + muscle],
+    sets, repsMin: min, repsMax: max, rest, warmupSets: warmup,
+    startingWeight: 0, rpe: '7–8',
+    gif: 'assets/gifs/' + art + '.png',
+    cuesRu: cues, cuesEn: cues
+  });
+  const delts = exercise('delts', 'Technogym Delts Machine №104', 'shoulders', 3, 12, 20, 90, 1, 'cable_lateral_raise', 'Настрой сиденье, чтобы локти удобно лежали на подушках. Веди локти в стороны, плечи не поднимай к ушам.');
+  const curl = exercise('leg_curl', 'Technogym Seated Leg Curl №102', 'hamstrings', 3, 10, 15, 90, 1, 'lying_leg_curl', 'Совмести ось колена с шарниром. Зафиксируй бёдра и сгибай колени без отрыва таза.');
+  const days = [
+    [
+      exercise('artis_press', 'Artis Chest Press №100', 'chest', 3, 8, 12, 150, 3, 'flat_bench_press', 'Рукояти примерно на уровне середины груди. Кисти над предплечьями, спина на опоре. Жми без рывка.'),
+      exercise('pure_row', 'Pure Strength Row №92', 'back', 3, 8, 12, 120, 1, 'chest_supported_db_row', 'Начни с удобного нейтрального хвата. Грудь остаётся на опоре, локти тяни назад без раскачки.'),
+      exercise('lat', 'Artis Lat Machine №121', 'lats', 3, 8, 12, 120, 1, 'weighted_pullup', 'Хват немного шире плеч или удобный нейтральный. Веди локти вниз, держи наклон корпуса постоянным.'),
+      delts,
+      exercise('pushdown', 'Cable Triceps Pushdown', 'triceps', 2, 10, 15, 90, 0, 'tricep_bar_pushdown', 'Выбери канат или рукоять с удобным хватом. Локти у корпуса, разгибай руки без раскачки.')
+    ],
+    [
+      exercise('leg_press', 'Linear Leg Press №95', 'quads', 3, 8, 12, 180, 3, 'leg_press', 'Стопы полностью на платформе, колени по направлению носков. Останови опускание до отрыва таза от спинки.'),
+      curl,
+      exercise('glute_drive', 'Nautilus Glute Drive №93', 'glutes', 2, 10, 15, 120, 1, 'barbell_hip_thrust', 'Ремень на тазу. Поднимай таз за счёт ягодиц, заканчивай движение без переразгибания поясницы.'),
+      exercise('calf_stand', 'Smith Standing Calf Raise', 'calves', 3, 10, 15, 90, 1, 'standing_calf_raise', 'Используй устойчивую платформу и страховочные упоры. Колени слегка мягкие, двигайся через голеностоп.')
+    ],
+    [
+      exercise('incline_db', 'Incline Dumbbell Press', 'chest', 3, 8, 12, 150, 3, 'incline_db_press', 'Умеренный наклон скамьи. Кисти над локтями, хват удобный для плеч. Вес указывай на одну гантель.'),
+      exercise('pullup', 'Pull-Up', 'lats', 3, 6, 10, 150, 1, 'weighted_pullup', 'Начни с собственного веса, хват примерно на ширине плеч. Записывай только дополнительный вес. Без маха ногами.'),
+      exercise('high_row', 'Nautilus High Row №107', 'back', 2, 10, 15, 120, 1, 'seated_cable_row_neutral', 'Подстрой сиденье и возьми удобный хват. Веди локти вниз и назад по дуге рычагов.'),
+      { ...delts, sets: 2 },
+      exercise('reverse_fly', 'Technogym Reverse Fly №122', 'rear.delts', 2, 12, 20, 90, 0, 'cable_rear_delt_fly', 'Грудь на подушке, локти слегка согнуты. Разводи руки без подъёма плеч.'),
+      exercise('arm_curl', 'Technogym Arm Curl №97', 'biceps', 2, 10, 15, 90, 0, 'ez_bar_curl', 'Совмести локти с осью тренажёра и держи плечи на опоре. Кисти в нейтральном положении.')
+    ],
+    [
+      exercise('v_squat', 'V-Squat №105', 'quads', 3, 8, 12, 180, 3, 'hack_squat', 'Начни с пустого рычага. Стопа целиком на платформе, колени по направлению носков.'),
+      curl,
+      exercise('leg_extension', 'Technogym Leg Extension №103', 'quads', 2, 12, 15, 90, 1, 'leg_extension', 'Совмести ось колена с шарниром, валик над голеностопом. Поднимай плавно, без броска веса.'),
+      exercise('calf_seat', 'Smith Seated Calf Raise', 'calves', 3, 12, 20, 90, 1, 'seated_calf_raise', 'Колени согнуты, мягкая накладка на нижней части бёдер. Используй страховочные упоры и устойчивую платформу.'),
+      exercise('pallof', 'Pallof Press', 'core', 2, 10, 15, 60, 0, 'cable_crunch', 'Встань боком к блоку на высоте груди. Выжимай рукоять вперёд, держи таз и плечи неподвижно. Повторы на каждую сторону.')
+    ]
+  ];
+  days[3][4].gif = 'assets/icons/pallof.svg';
+  days[0][0].alternative = exercise('rosen_press', 'Rosen RS-3005 Chest Press №91', 'chest', 3, 8, 12, 150, 3, 'flat_bench_press', 'Настрой высоту сиденья. Сохраняй одинаковую амплитуду и записывай вес блинов на одну сторону.');
+  days[2][1].alternative = { ...days[0][2], repsMin: 6, repsMax: 10, rest: 150 };
+  days[3][0].alternative = days[1][0];
+  TF.program.exerciseOptions = function(exercises) {
+    return exercises.flatMap(ex => ex.alternative ? [ex, ex.alternative] : [ex]);
+  };
+  const weekdays = [1, 2, 4, 6];
+  const keys = ['day.sunday', 'day.monday', 'day.tuesday', 'day.wednesday', 'day.thursday', 'day.friday', 'day.saturday'];
+  TF.DAY_SESSION_MAP = Object.fromEntries(keys.map((_, day) => [day, 'Rest']));
+  TF.program.trainingTypes.forEach((type, index) => {
+    const day = weekdays[index];
+    TF.DAY_SESSION_MAP[day] = type;
+    TF.SESSION_KEY_MAP[type] = type;
+    TF.PROGRAM[type] = {
+      type, dayKey: keys[day], theme: 'Strength',
+      muscles: [...new Set(days[index].flatMap(ex => ex.muscleKeys))],
+      warmup: false, exercises: days[index]
+    };
+  });
+  TF.program.getSessionForDate = function(date) {
+    const day = TF.utils.localDate(date).getDay();
+    const override = TF.data?.getManualWorkoutDays()[date];
+    const type = override === 'Rest' || this.trainingTypes.includes(override) ? override : TF.DAY_SESSION_MAP[day];
+    return { type, session: { ...TF.PROGRAM[type], dayKey: keys[day] } };
+  };
+  TF.program.getAllSessions = function() { return [...this.trainingTypes, 'Rest']; };
+  TF.program.getWeekSchedule = function() {
+    return [1, 2, 3, 4, 5, 6, 0].map(day => ({ day, dayKey: keys[day], type: TF.DAY_SESSION_MAP[day] }));
+  };
+}

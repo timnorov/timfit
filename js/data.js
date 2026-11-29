@@ -74,7 +74,7 @@ TF.data = {
     const idx = sessions.findIndex(s => s.id === session.id);
     if (idx >= 0) sessions[idx] = session;
     else sessions.push(session);
-    this._set(this.KEYS.SESSIONS, sessions);
+    return this._set(this.KEYS.SESSIONS, sessions);
   },
 
   getSessionsForWeek(mondayDateStr) {
@@ -114,7 +114,7 @@ TF.data = {
 
   // --- Active Session (crash recovery) ---
   getActiveSession() { return this._get(this.KEYS.ACTIVE); },
-  saveActiveSession(session) { this._set(this.KEYS.ACTIVE, session); },
+  saveActiveSession(session) { return this._set(this.KEYS.ACTIVE, session); },
   clearActiveSession() { localStorage.removeItem(this.KEYS.ACTIVE); },
 
   // --- Body Measurements ---

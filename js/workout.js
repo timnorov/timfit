@@ -80,7 +80,7 @@ TF.workout = {
         sets: Array.from({ length: ex.sets }, (_, i) => ({
           setNumber: i + 1,
           weight: this._getLastWeightForExercise(ex.id, i, ex.startingWeight),
-          reps: this._getLastRepsForExercise(ex.id, i, ex.repsMin),
+          reps: Math.min(ex.repsMax, Math.max(ex.repsMin, this._getLastRepsForExercise(ex.id, i, ex.repsMin))),
           completed: false,
           completedAt: null,
           isPR: false
@@ -156,14 +156,14 @@ TF.workout = {
 
   _getLastWeightForExercise(exerciseId, setIndex, fallback) {
     const log = TF.data.getLastLogForExercise(exerciseId);
-    if (!log || !log.sets[setIndex]) return fallback;
-    return log.sets[setIndex].weight || fallback;
+    const set = log?.sets[setIndex];
+    return set?.completed ? set.weight ?? fallback : fallback;
   },
 
   _getLastRepsForExercise(exerciseId, setIndex, fallback) {
     const log = TF.data.getLastLogForExercise(exerciseId);
-    if (!log || !log.sets[setIndex]) return fallback;
-    return log.sets[setIndex].reps || fallback;
+    const set = log?.sets[setIndex];
+    return set?.completed ? set.reps ?? fallback : fallback;
   },
 
   _expandedExIdx: 0,
@@ -171,7 +171,7 @@ TF.workout = {
   // --- Render Session Screen ---
   _renderSessionScreen() {
     const session = TF.program.getSession(this._session.sessionType);
-    const programExercises = session.exercises;
+    const programExercises = TF.program.exerciseOptions(session.exercises);
 
     document.getElementById('workoutTitle').textContent =
       `${TF.i18n.t(TF.SESSION_KEY_MAP[this._session.sessionType])} — ${TF.i18n.t(session.dayKey)}`;
@@ -186,7 +186,10 @@ TF.workout = {
 
     // Exercise cards — iterate exerciseLogs order, look up program data by ID
     this._session.exerciseLogs.forEach((log, exIdx) => {
-      const ex = programExercises.find(e => e.id === log.exerciseId) || programExercises[exIdx];
+      const ex = programExercises.find(e => e.id === log.exerciseId) || {
+        name: log.exerciseName, sets: log.sets.length, rest: 120, rpe: '–',
+        repsMin: log.sets[0]?.reps || 0, repsMax: log.sets[0]?.reps || 0
+      };
       body.appendChild(this._buildExerciseCard(ex, exIdx));
     });
 
@@ -261,11 +264,11 @@ TF.workout = {
     // GIF thumb
     const gifThumb = document.createElement('div');
     gifThumb.className = 'ex-gif-thumb';
-    gifThumb.innerHTML = `
+    gifThumb.innerHTML = ex.gif ? `
       <img src="${ex.gif}" alt="${ex.name}"
            onerror="this.parentNode.innerHTML='${this._getExerciseEmoji(ex)}';"
            loading="lazy">
-    `;
+    ` : this._getExerciseEmoji(ex);
     gifThumb.addEventListener('click', (e) => { e.stopPropagation(); this._showExerciseModal(ex); });
 
     // Info
@@ -290,6 +293,28 @@ TF.workout = {
     card.appendChild(header);
 
     if (!isExpanded) return card; // collapsed — only show header
+
+    const slot = TF.program.getSession(this._session.sessionType).exercises.find(candidate =>
+      candidate.alternative && (candidate.id === log.exerciseId || candidate.alternative.id === log.exerciseId));
+    if (slot && !log.sets.some(set => set.completed) && !Object.values(log.warmupDone || {}).some(Boolean) && !log.notes) {
+      const choice = document.createElement('select');
+      choice.className = 'form-input';
+      choice.setAttribute('aria-label', 'Вариант упражнения');
+      [slot, slot.alternative].forEach(option => choice.add(new Option(option.name, option.id)));
+      choice.value = log.exerciseId;
+      choice.onchange = () => {
+        const next = choice.value === slot.id ? slot : slot.alternative;
+        log.exerciseId = next.id;
+        log.exerciseName = next.name;
+        log.sets.forEach((set, index) => {
+          set.weight = this._getLastWeightForExercise(next.id, index, next.startingWeight);
+          set.reps = Math.min(next.repsMax, Math.max(next.repsMin, this._getLastRepsForExercise(next.id, index, next.repsMin)));
+        });
+        if (!TF.data.saveActiveSession(this._session)) TF.app.showToast('Замена не сохранилась');
+        this._renderSessionScreen();
+      };
+      card.append(choice);
+    }
 
     // Coaching note (if set)
     const coachingNote = TF.data.getCoachingNote(ex.id);
@@ -327,6 +352,32 @@ TF.workout = {
     card.appendChild(cuesToggle);
     card.appendChild(cuesBody);
 
+    if (ex.warmupSets !== undefined) {
+      const prep = document.createElement('div');
+      prep.className = 'coaching-note';
+      const last = TF.data.getLastLogForExercise(ex.id);
+      const completed = last?.sets.filter(set => set.completed) || [];
+      const guidance = completed.length
+        ? 'Прошлый раз: ' + completed.map(set => set.weight + ' кг × ' + set.reps).join(', ') +
+          '. Прибавляй минимальный шаг, когда все рабочие подходы на верхней границе и остаются 2–3 повтора в запасе.'
+        : 'Подбери вес с запасом примерно 3 повтора. Начни с лёгкого веса или пустого рычага.';
+      prep.textContent = 'Разминка: ' + ex.warmupSets + ' · Рабочих: ' + log.sets.length + '. ' + guidance;
+      for (let index = 0; index < ex.warmupSets; index++) {
+        const label = document.createElement('label');
+        label.style.display = 'block';
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.checked = Boolean(log.warmupDone?.[index]);
+        input.addEventListener('change', () => {
+          (log.warmupDone ||= {})[index] = input.checked;
+          if (!TF.data.saveActiveSession(this._session)) TF.app.showToast('Разминка не сохранилась');
+        });
+        label.append(input, ' Разминочный подход ' + (index + 1));
+        prep.append(label);
+      }
+      card.append(prep);
+    }
+
     // Sets
     const setsContainer = document.createElement('div');
     setsContainer.className = 'sets-container';
@@ -336,6 +387,19 @@ TF.workout = {
       setsContainer.appendChild(this._buildSetRow(ex, exIdx, setIdx, set));
     });
     card.appendChild(setsContainer);
+
+    const note = document.createElement('textarea');
+    note.className = 'form-input';
+    note.rows = 2;
+    note.maxLength = 1500;
+    note.placeholder = 'Комментарий: хват, настройка, ощущения';
+    note.setAttribute('aria-label', note.placeholder);
+    note.value = log.notes || '';
+    note.addEventListener('input', () => {
+      log.notes = note.value;
+      if (!TF.data.saveActiveSession(this._session)) TF.app.showToast('Комментарий не сохранился');
+    });
+    card.append(note);
 
     return card;
   },
@@ -477,9 +541,9 @@ TF.workout = {
 
     // Start rest timer — look up exercise by ID from current logs order
     const session = TF.program.getSession(this._session.sessionType);
-    const currentLog = this._session.exerciseLogs[exIdx];
-    const ex = session.exercises.find(e => e.id === currentLog.exerciseId) || session.exercises[exIdx];
-    this._startRestTimer(ex.rest, ex.name, exIdx, setIdx);
+    const currentLog = this._session.exerciseLogs[newExIdx];
+    const ex = TF.program.exerciseOptions(session.exercises).find(e => e.id === currentLog.exerciseId);
+    this._startRestTimer(ex?.rest ?? 120, currentLog.exerciseName, newExIdx, setIdx);
 
     TF.auth.resetTimer();
   },
@@ -805,10 +869,15 @@ TF.workout = {
       equipInfo += `\n${TF.i18n.t('ex.per.db.detail')}`;
     }
     document.getElementById('modalEquipment').textContent = equipInfo;
+    if (ex.id?.startsWith('new_gym_')) {
+      document.getElementById('modalEquipment').textContent += 'Иллюстрация показывает схему или аналог движения.';
+    }
 
     const gifEl = document.getElementById('modalGif');
-    gifEl.src = ex.gif;
     gifEl.onerror = () => { gifEl.style.display = 'none'; };
+    gifEl.style.display = ex.gif ? '' : 'none';
+    if (ex.gif) gifEl.src = ex.gif;
+    else gifEl.removeAttribute('src');
 
     modal.classList.remove('hidden');
   },
@@ -838,7 +907,11 @@ TF.workout = {
     this._session.duration = Math.round((now - this._session.startTime) / 1000);
     this._session.totalVolume = this._calculateVolume();
 
-    TF.data.saveSession(this._session);
+    if (!TF.data.saveSession(this._session)) {
+      this._session.completed = false;
+      TF.app.showToast('Тренировка не сохранилась. Освободи место и попробуй снова.');
+      return;
+    }
     TF.data.clearActiveSession();
 
     this._showSummary();

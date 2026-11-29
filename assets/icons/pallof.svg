@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 140" role="img" aria-label="Pallof press viewed from above">
+  <rect width="240" height="140" rx="14" fill="#edf4ff"/>
+  <g fill="none" stroke="#15304e" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M28 40v60M20 100h16M90 62h60"/>
+    <circle cx="120" cy="65" r="15" fill="#edf4ff"/>
+    <path d="m90 65 28 41m32-41-28 41"/>
+  </g>
+  <path d="M28 70l92 36" fill="none" stroke="#2670c5" stroke-width="3" stroke-dasharray="5 4"/>
+  <path d="M175 67v40m-7-8 7 8 7-8" fill="none" stroke="#2670c5" stroke-width="3" stroke-linecap="round"/>
+</svg>

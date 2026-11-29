@@ -73,10 +73,8 @@ TF.app = {
     });
 
     // Data migrations
-    this._runMigrationsV5();
 
     // Auto-rest-day detection: check for missed days since last app open
-    this._checkMissedDays();
 
     // Check for crash-recovered session
     const active = TF.data.getActiveSession();
@@ -418,14 +416,17 @@ TF.app = {
     container.appendChild(header);
 
     const weekDates = TF.utils.getWeekDates();
+    const archive = document.createElement('button');
+    archive.className = 'btn btn-ghost';
+    archive.textContent = lang === 'ru' ? 'Архив тренировок' : 'Workout archive';
+    archive.addEventListener('click', () => this._showWorkoutArchive());
+    container.appendChild(archive);
     const today = TF.utils.todayStr();
     const dayKeys = ['day.monday','day.tuesday','day.wednesday','day.thursday','day.friday','day.saturday','day.sunday'];
-    const schedule = TF.program.getWeekSchedule();
-
     const grid = document.createElement('div');
     grid.className = 'workout-week';
-    schedule.forEach((item, i) => {
-      const dateStr = weekDates[i];
+    weekDates.forEach((dateStr, i) => {
+      const item = TF.program.getSessionForDate(dateStr);
       const logged = TF.data.getSessionByDate(dateStr);
       const isToday = dateStr === today;
       const isRest = item.type === 'Rest';
@@ -461,6 +462,41 @@ TF.app = {
       grid.appendChild(card);
     });
     container.appendChild(grid);
+  },
+
+  _showWorkoutArchive() {
+    const dialog = document.createElement('dialog');
+    dialog.style.cssText = 'width:min(92vw,640px);max-height:85vh;background:var(--bg);color:var(--text);padding:18px;border:1px solid var(--border);border-radius:16px';
+    const close = document.createElement('button');
+    close.className = 'btn btn-secondary';
+    close.textContent = 'Закрыть / Close';
+    close.onclick = () => dialog.close();
+    dialog.append(close);
+    dialog.addEventListener('close', () => dialog.remove(), { once: true });
+    const add = (title, lines) => {
+      const details = document.createElement('details');
+      const summary = document.createElement('summary');
+      const body = document.createElement('p');
+      summary.textContent = title;
+      body.textContent = lines.join('\n');
+      body.style.whiteSpace = 'pre-wrap';
+      details.style.padding = '10px 0';
+      details.append(summary, body);
+      dialog.append(details);
+    };
+    const oldTypes = Object.keys(TF.PROGRAM).filter(type => type !== 'Rest' && !TF.program.trainingTypes.includes(type));
+    oldTypes.forEach(type => add('PPL · ' + type, TF.PROGRAM[type].exercises
+      .flatMap(ex => ex._alternating
+        ? ex._alternating.map(option => ({ ...ex, ...option }))
+        : [ex]).map(ex => ex.name + ' · ' + ex.sets + ' × ' + ex.repsMin + '–' + ex.repsMax + ' · ' + ex.rest + ' s')));
+    TF.data.getWorkoutSessions().slice().sort((a, b) => b.date.localeCompare(a.date)).forEach(session => {
+      add(session.date + ' · ' + session.sessionType, session.exerciseLogs.map(log => {
+        const sets = log.sets.filter(set => set.completed).map(set => set.weight + ' кг × ' + set.reps);
+        return log.exerciseName + ' — ' + (sets.join(', ') || '—') + (log.notes ? '\n' + log.notes : '');
+      }));
+    });
+    document.body.append(dialog);
+    dialog.showModal();
   },
 
   _showDayDetail(dateStr) {
@@ -684,7 +720,7 @@ TF.app = {
   // --- Long-press workout selection ---
   _showWorkoutSelectModal(dateStr) {
     const lang = TF.i18n.getLang();
-    const options = ['Push A', 'Pull A', 'Legs A', 'Push B', 'Pull B', 'Legs B'];
+    const options = TF.program.trainingTypes;
     const overlay = document.createElement('div');
     overlay.className = 'workout-select-overlay';
     const optionHtml = options.map(opt =>

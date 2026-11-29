@@ -218,7 +218,7 @@ TF.progress = {
     // Strength progress selector
     const strengthCard = document.createElement('div');
     strengthCard.className = 'chart-card';
-    const allExercises = Object.values(TF.PROGRAM).flatMap(s => s.exercises || []);
+    const allExercises = TF.program.exerciseOptions(Object.values(TF.PROGRAM).flatMap(s => s.exercises || []));
     const uniqueEx = allExercises.filter((e, i, arr) => arr.findIndex(x => x.id === e.id) === i);
     strengthCard.innerHTML = `
       <div class="chart-title">${TF.i18n.t('progress.strength')}</div>
@@ -374,7 +374,7 @@ TF.progress = {
     const latest = measurements[measurements.length - 1];
     const previous = measurements.length > 1 ? measurements[measurements.length - 2] : null;
 
-    const schedule = ['Push A', 'Pull A', 'Legs A', 'Push B', 'Pull B', 'Legs B'];
+    const schedule = TF.program.trainingTypes;
     const sessionStatus = schedule.map(type => {
       const found = sessions.find(s => s.sessionType === type);
       return `${type} ${found ? '✓' : '○'}`;

@@ -6,11 +6,11 @@ TF.library = {
   _getAllExercises() {
     const seen = new Set();
     const all = [];
-    const sessions = ['Push A', 'Push B', 'Pull A', 'Pull B', 'Legs A', 'Legs B'];
+    const sessions = TF.program.trainingTypes;
     sessions.forEach(type => {
       const session = TF.program.getSession(type);
       if (!session) return;
-      session.exercises.forEach(ex => {
+      TF.program.exerciseOptions(session.exercises).forEach(ex => {
         if (!seen.has(ex.id)) {
           seen.add(ex.id);
           all.push({ ...ex, sessions: [type] });

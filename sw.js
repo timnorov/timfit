@@ -1,4 +1,4 @@
-const CACHE_NAME = 'timfit-v25';
+const CACHE_NAME = 'timfit-v26';
 const ASSETS = [
   './index.html',
   './manifest.json',
@@ -20,6 +20,16 @@ const ASSETS = [
   './js/app.js',
   './assets/icons/icon.svg',
   './assets/icons/pallof.svg',
+  './assets/machines/artis_press.jpg',
+  './assets/machines/pure_row.jpg',
+  './assets/machines/lat.png',
+  './assets/machines/delts.jpg',
+  './assets/machines/leg_press.jpg',
+  './assets/machines/leg_curl.jpg',
+  './assets/machines/glute_drive.png',
+  './assets/machines/high_row.png',
+  './assets/machines/reverse_fly.jpg',
+  './assets/machines/leg_extension.jpg',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
   './assets/gifs/romanian_deadlift.png'

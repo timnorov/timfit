@@ -265,7 +265,8 @@ TF.workout = {
     const gifThumb = document.createElement('div');
     gifThumb.className = 'ex-gif-thumb';
     gifThumb.innerHTML = ex.gif ? `
-      <img src="${ex.gif}" alt="${ex.name}"
+      <img src="${ex.thumbnail || ex.gif}" alt="${ex.name}"
+           ${ex.thumbnail ? 'style="object-fit:contain;background:white"' : ''}
            onerror="this.parentNode.innerHTML='${this._getExerciseEmoji(ex)}';"
            loading="lazy">
     ` : this._getExerciseEmoji(ex);

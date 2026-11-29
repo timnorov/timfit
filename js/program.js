@@ -604,11 +604,24 @@ TF.program = {
 TF.program.trainingTypes = ['Upper A', 'Lower A', 'Upper B', 'Lower B'];
 
 {
+  const machinePhotos = {
+    artis_press: 'artis_press.jpg',
+    pure_row: 'pure_row.jpg',
+    lat: 'lat.png',
+    delts: 'delts.jpg',
+    leg_press: 'leg_press.jpg',
+    leg_curl: 'leg_curl.jpg',
+    glute_drive: 'glute_drive.png',
+    high_row: 'high_row.png',
+    reverse_fly: 'reverse_fly.jpg',
+    leg_extension: 'leg_extension.jpg'
+  };
   const exercise = (id, name, muscle, sets, min, max, rest, warmup, art, cues) => ({
     id: 'new_gym_' + id, name, muscleKeys: ['muscle.' + muscle],
     sets, repsMin: min, repsMax: max, rest, warmupSets: warmup,
     startingWeight: 0, rpe: '7–8',
     gif: 'assets/gifs/' + art + '.png',
+    thumbnail: machinePhotos[id] ? 'assets/machines/' + machinePhotos[id] : undefined,
     cuesRu: cues, cuesEn: cues
   });
   const delts = exercise('delts', 'Technogym Delts Machine №104', 'shoulders', 3, 12, 20, 90, 1, 'cable_lateral_raise', 'Настрой сиденье, чтобы локти удобно лежали на подушках. Веди локти в стороны, плечи не поднимай к ушам.');

@@ -117,7 +117,8 @@ TF.library = {
       return `
         <div class="lib-card" onclick="TF.library._openExercise('${ex.id}')">
           <div class="lib-card-thumb" id="libThumb_${ex.id}">
-            <img src="${ex.gif}" alt="${ex.name}"
+            <img src="${ex.thumbnail || ex.gif}" alt="${ex.name}"
+                 ${ex.thumbnail ? 'style="object-fit:contain;background:white"' : ''}
                  style="width:100%;height:100%;object-fit:cover;border-radius:10px"
                  onerror="this.parentNode.innerHTML='<span class=lib-card-emoji>${emoji}</span>'">
           </div>

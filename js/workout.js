@@ -859,7 +859,7 @@ TF.workout = {
     const cues = lang === 'ru' ? ex.cuesRu : ex.cuesEn;
 
     document.getElementById('modalExName').textContent = ex.name;
-    document.getElementById('modalExCues').textContent = cues;
+    document.getElementById('modalExCues').textContent = cues || '';
 
     let equipInfo = '';
     if (ex.equipment) equipInfo += `Equipment: ${ex.equipment}`;
@@ -870,14 +870,17 @@ TF.workout = {
       equipInfo += `\n${TF.i18n.t('ex.per.db.detail')}`;
     }
     document.getElementById('modalEquipment').textContent = equipInfo;
-    if (ex.id?.startsWith('new_gym_')) {
+    if (!ex.thumbnail && ex.id?.startsWith('new_gym_')) {
       document.getElementById('modalEquipment').textContent += 'Иллюстрация показывает схему или аналог движения.';
     }
 
     const gifEl = document.getElementById('modalGif');
+    const source = ex.thumbnail || ex.gif;
+    gifEl.alt = ex.name;
+    gifEl.style.backgroundColor = ex.thumbnail ? 'white' : '';
     gifEl.onerror = () => { gifEl.style.display = 'none'; };
-    gifEl.style.display = ex.gif ? '' : 'none';
-    if (ex.gif) gifEl.src = ex.gif;
+    gifEl.style.display = source ? '' : 'none';
+    if (source) gifEl.src = source;
     else gifEl.removeAttribute('src');
 
     modal.classList.remove('hidden');

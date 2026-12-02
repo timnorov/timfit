@@ -1,4 +1,4 @@
-const CACHE_NAME = 'timfit-v26';
+const CACHE_NAME = 'timfit-v27';
 const ASSETS = [
   './index.html',
   './manifest.json',

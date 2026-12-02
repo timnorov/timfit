@@ -141,25 +141,7 @@ TF.library = {
     const ex = exercises.find(e => e.id === exerciseId);
     if (!ex) return;
 
-    const modal = document.getElementById('exerciseModal');
-    const lang = TF.i18n.getLang();
-    const cues = lang === 'ru' ? ex.cuesRu : ex.cuesEn;
-
-    document.getElementById('modalGif').src = ex.gif;
-    document.getElementById('modalGif').onerror = function() {
-      this.parentNode.innerHTML = `<div style="font-size:80px;display:flex;align-items:center;justify-content:center;height:100%">💪</div>`;
-    };
-
-    document.getElementById('modalExName').textContent = ex.name;
-    document.getElementById('modalExCues').textContent = cues || '';
-
-    const equipParts = [];
-    if (ex.equipment) equipParts.push(ex.equipment);
-    if (ex.grip) equipParts.push((lang === 'ru' ? 'Хват: ' : 'Grip: ') + ex.grip);
-    if (ex.note) equipParts.push(ex.note);
-    document.getElementById('modalEquipment').textContent = equipParts.join(' · ');
-
-    modal.classList.remove('hidden');
+    TF.workout._showExerciseModal(ex);
   },
 
   open() {
